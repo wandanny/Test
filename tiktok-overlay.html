@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stream Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --crimson:#C81E3A;
+    --crimson-dark:#7A0F22;
+    --ink:#1B1512;
+    --gold:#D8A857;
+    --petal:#F0AABF;
+    --cream:#F5ECDF;
+  }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:transparent;
+    overflow:hidden;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    color:var(--cream);
+  }
+  .overlay{ position:relative; width:100vw; height:100vh; }
+
+  /* ---------- title banner (top-left) ---------- */
+  .title-banner{ position:absolute; top:3vh; left:4vw; max-width:70vw; }
+  .title-banner .brush{
+    font-family:'Yuji Syuku', serif;
+    font-size:6.4vw; line-height:1; color:var(--crimson);
+    text-shadow:0 0 1vw rgba(200,30,58,0.35);
+    margin:0;
+  }
+  .title-banner .sub{
+    display:flex; align-items:center; gap:0.8vw;
+    font-size:2.6vw; font-weight:500; color:var(--cream); margin-top:0.6vh;
+  }
+  .live-dot{
+    width:1.6vw; height:1.6vw; border-radius:50%;
+    background:var(--crimson);
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  /* EDIT: replace "your name" and "now playing: variety night" with your own text */
+
+  /* ---------- ink brush frame around the game capture ---------- */
+  .game-frame{
+    position:absolute; top:24vh; left:4vw; width:92vw; aspect-ratio:16/9;
+    border:2px solid var(--gold);
+    border-radius:6px;
+    box-sizing:border-box;
+  }
+  .brush-corner{ position:absolute; width:22vw; height:22vw; }
+  .brush-corner.tl{ top:-4vw; left:-4vw; transform:rotate(0deg); }
+  .brush-corner.br{ bottom:-4vw; right:-4vw; transform:rotate(180deg); }
+  .brush-corner path.stroke1{ fill:var(--crimson); opacity:0.85; }
+  .brush-corner path.stroke2{ fill:var(--ink); opacity:0.55; }
+  .brush-corner path.stroke3{ fill:none; stroke:var(--gold); stroke-width:3; opacity:0.8; }
+  /* the gold rectangle is your safe-crop guide — line your game capture source up with it */
+
+  /* ---------- falling petals ---------- */
+  .petal-layer{ position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .petal{
+    position:absolute; top:-5vh; width:1.4vw; height:1.4vw;
+    background:var(--petal);
+    clip-path:polygon(50% 0%, 90% 35%, 65% 100%, 35% 100%, 10% 35%);
+    animation:fall linear infinite;
+  }
+
+  /* ---------- webcam seal (bottom-left) ---------- */
+  .webcam-seal{ position:absolute; left:4vw; bottom:6vh; width:24vw; height:24vw; }
+  .ensou{ position:absolute; inset:0; animation:spin 40s linear infinite; }
+  .cam-window{
+    position:absolute; top:8%; left:8%; right:8%; bottom:8%;
+    border-radius:50%; border:2px solid var(--gold);
+    background:rgba(27,21,18,0.25);
+  }
+  /* This circle is where your webcam feed / camera source should be layered underneath */
+
+  /* ---------- alert scroll ---------- */
+  .alert-scroll{
+    position:absolute; top:15vh; left:4vw;
+    background:var(--crimson-dark); border-left:4px solid var(--gold);
+    padding:1vh 2vw; font-size:2.4vw; font-weight:500;
+    transform:translateX(-120%); opacity:0;
+    animation:alertIn 6s ease-in-out infinite;
+  }
+  /* EDIT: wire this to your alert box (StreamElements/Streamlabs) event payload to replace the demo text + retrigger the animation */
+
+  /* ---------- follower goal ---------- */
+  .follower-goal{ position:absolute; bottom:2.5vh; left:50%; transform:translateX(-50%); width:60vw; }
+  .goal-label{ display:block; font-size:2vw; text-align:center; margin-bottom:0.6vh; color:var(--cream); }
+  .goal-track{ width:100%; height:1.4vh; background:rgba(245,236,223,0.15); border-radius:2vh; overflow:hidden; }
+  .goal-fill{ width:47%; height:100%; background:linear-gradient(90deg, var(--crimson), var(--gold)); }
+  /* EDIT: set goal-fill width to your live follower % and update the label */
+
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+  @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  @keyframes fall{
+    0%{ transform:translate(0,0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.9; }
+    100%{ transform:translate(var(--drift,4vw), 110vh) rotate(360deg); opacity:0.7; }
+  }
+  @keyframes alertIn{
+    0%,4%{ transform:translateX(-120%); opacity:0; }
+    12%,32%{ transform:translateX(0); opacity:1; }
+    40%,100%{ transform:translateX(-120%); opacity:0; }
+  }
+</style>
+</head>
+<body>
+<div class="overlay">
+
+  <div class="title-banner">
+    <p class="brush">your name</p>
+    <div class="sub"><span class="live-dot"></span><span>now playing: variety night</span></div>
+  </div>
+
+  <div class="game-frame">
+    <svg class="brush-corner tl" viewBox="0 0 200 200">
+      <path class="stroke2" d="M0,10 C40,0 90,20 110,60 C130,100 100,140 60,150 C20,160 0,120 0,80 Z"/>
+      <path class="stroke1" d="M0,0 C50,-5 100,15 120,50 C140,90 110,130 70,140 C30,150 0,110 0,70 Z"/>
+      <path class="stroke3" d="M0,0 C55,-5 105,20 125,55"/>
+    </svg>
+    <svg class="brush-corner br" viewBox="0 0 200 200">
+      <path class="stroke2" d="M0,10 C40,0 90,20 110,60 C130,100 100,140 60,150 C20,160 0,120 0,80 Z"/>
+      <path class="stroke1" d="M0,0 C50,-5 100,15 120,50 C140,90 110,130 70,140 C30,150 0,110 0,70 Z"/>
+      <path class="stroke3" d="M0,0 C55,-5 105,20 125,55"/>
+    </svg>
+  </div>
+
+  <div class="alert-scroll">+1 new follower</div>
+
+  <div class="petal-layer" id="petals"></div>
+
+  <div class="webcam-seal">
+    <svg class="ensou" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#C81E3A" stroke-width="3" stroke-dasharray="255 30" stroke-linecap="round" opacity="0.9"/>
+    </svg>
+    <div class="cam-window"></div>
+  </div>
+
+  <div class="follower-goal">
+    <span class="goal-label">237 / 500 followers</span>
+    <div class="goal-track"><div class="goal-fill"></div></div>
+  </div>
+
+</div>
+
+<script>
+  const layer = document.getElementById('petals');
+  const count = 14;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('span');
+    p.className = 'petal';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.setProperty('--drift', (Math.random()*10-5) + 'vw');
+    p.style.animationDuration = (8 + Math.random()*6) + 's';
+    p.style.animationDelay = (Math.random()*10) + 's';
+    p.style.opacity = 0.5 + Math.random()*0.5;
+    layer.appendChild(p);
+  }
+</script>
+</body>
+</html>
